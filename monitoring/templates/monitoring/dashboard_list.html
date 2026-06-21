@@ -1,0 +1,55 @@
+{% extends "monitoring/base.html" %}
+
+{% block title %}Dashboard — API Monitoring{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>Monitored Endpoints</h2>
+    {% if endpoint_data %}
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Status</th>
+                <th>Last Checked</th>
+                <th>Uptime (50 checks)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in endpoint_data %}
+            <tr>
+                <td><a href="{% url 'endpoint-detail' item.endpoint.pk %}">{{ item.endpoint.name }}</a></td>
+                <td>
+                    {% if item.last_check %}
+                        {% if item.last_check.is_up %}
+                            <span class="badge badge-up">Up</span>
+                        {% else %}
+                            <span class="badge badge-down">Down</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="badge badge-unknown">No checks</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {% if item.last_check %}
+                        {{ item.last_check.checked_at|date:"Y-m-d H:i:s" }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td>
+                    {% if item.uptime_percentage is not None %}
+                        {{ item.uptime_percentage|floatformat:1 }}%
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="meta">No endpoints registered yet. Add one via the <a href="/admin/">admin</a> or API.</p>
+    {% endif %}
+</div>
+{% endblock %}

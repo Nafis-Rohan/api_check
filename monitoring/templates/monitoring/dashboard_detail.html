@@ -1,0 +1,102 @@
+{% extends "monitoring/base.html" %}
+
+{% block title %}{{ endpoint.name }} — API Monitoring{% endblock %}
+
+{% block content %}
+<div class="card">
+    <p><a href="{% url 'dashboard' %}">&larr; Back to dashboard</a></p>
+    <h2>{{ endpoint.name }}</h2>
+    <p class="meta">{{ endpoint.url }}</p>
+    <dl>
+        <dt>HTTP Method</dt><dd>{{ endpoint.http_method }}</dd>
+        <dt>Expected Status</dt><dd>{{ endpoint.expected_status_code }}</dd>
+        <dt>Active</dt><dd>{{ endpoint.is_active|yesno:"Yes,No" }}</dd>
+        <dt>Uptime (50 checks)</dt>
+        <dd>
+            {% if uptime_percentage is not None %}
+                {{ uptime_percentage|floatformat:1 }}%
+            {% else %}
+                —
+            {% endif %}
+        </dd>
+    </dl>
+</div>
+
+<div class="card">
+    <h3>Response Time (last 50 checks)</h3>
+    <canvas id="responseChart" height="100"></canvas>
+</div>
+
+<div class="card">
+    <h3>Recent Checks</h3>
+    {% if recent_checks %}
+    <table>
+        <thead>
+            <tr>
+                <th>Checked At</th>
+                <th>Status</th>
+                <th>Status Code</th>
+                <th>Response Time</th>
+                <th>Error</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for check in recent_checks %}
+            <tr>
+                <td>{{ check.checked_at|date:"Y-m-d H:i:s" }}</td>
+                <td>
+                    {% if check.is_up %}
+                        <span class="badge badge-up">Up</span>
+                    {% else %}
+                        <span class="badge badge-down">Down</span>
+                    {% endif %}
+                </td>
+                <td>{{ check.status_code|default:"—" }}</td>
+                <td>
+                    {% if check.response_time_ms is not None %}
+                        {{ check.response_time_ms }} ms
+                    {% else %}
+                        —
+                    {% endif %}
+                </td>
+                <td>{{ check.error_message|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="meta">No checks recorded yet.</p>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{{ chart_labels|json_script:"chart-labels" }}
+{{ chart_data|json_script:"chart-data" }}
+<script>
+    const labels = JSON.parse(document.getElementById('chart-labels').textContent);
+    const data = JSON.parse(document.getElementById('chart-data').textContent);
+    const ctx = document.getElementById('responseChart');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Response time (ms)',
+                data: data,
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                tension: 0.2,
+                fill: true,
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true, title: { display: true, text: 'ms' } }
+            }
+        }
+    });
+</script>
+{% endblock %}
